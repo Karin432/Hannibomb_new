@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform pre-Compose splash colors; Compose Material 3 takes over afterwards. -->
+    <style name="Theme.Hannibomb" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/hannibomb_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>

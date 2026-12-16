@@ -1,0 +1,129 @@
+[package]
+name = "hannibomb"
+version = "2.3.0"
+edition = "2024"
+license = "GPL-3.0"
+authors = ["Hanninie23"]
+
+[workspace]
+
+[lib]
+name = "hannibomb"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hannibomb"
+path = "src/main.rs"
+
+[[bin]]
+name = "hannibombctl"
+path = "src/bin/hannibombctl.rs"
+
+[[test]]
+name = "tests"
+path = "tests/main.rs"
+
+[[test]]
+name = "tweak_stress"
+path = "tests/tweak_stress.rs"
+
+[[test]]
+name = "stream_perf"
+path = "tests/stream_perf.rs"
+
+[[test]]
+name = "loom_concurrency"
+path = "tests/loom_concurrency.rs"
+
+[[test]]
+name = "logger_test"
+path = "tests/logger_test.rs"
+
+[[test]]
+name = "dhat_alloc"
+path = "tests/dhat_alloc.rs"
+
+[[bench]]
+name = "hot_paths"
+path = "tests/bench/hot_paths.rs"
+harness = false
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dependencies]
+anyhow = "1.0.104"
+notify = "9.0.0"
+toml = "1.1.8"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tokio = { version = "1.54.1", default-features = false, features = [
+  "rt",
+  "rt-multi-thread",
+  "net",
+  "sync",
+  "time",
+  "macros",
+  "io-util",
+  "signal",
+  "process",
+] }
+tracing = { version = "0.1.44", default-features = false, features = [
+  "std",
+  "attributes",
+] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+  "fmt",
+  "ansi",
+  "env-filter",
+  "smallvec",
+  "time",
+] }
+time = { version = "0.3.55", features = ["formatting"] }
+uuid = { version = "1.29", default-features = false, features = [
+  "v4",
+  "fast-rng",
+] }
+libc = "0.2.191"
+clap = { version = "4.6.7", features = ["derive", "color", "suggestions"] }
+memchr = "2.8.3"
+kala-ebpf = { git = "https://github.com/pavelc4/kala", branch = "main" }
+rsbinder = { version = "0.13.0", features = ["android_14_plus", "macros"] }
+
+
+[dev-dependencies]
+dhat = "0.3.3"
+loom = { version = "0.7.2", features = ["futures"] }
+nix = { version = "0.32.0", default-features = false, features = [
+  "user",
+  "signal",
+  "process",
+  "fs",
+] }
+sysinfo = { version = "0.40.0", default-features = false, features = [
+  "system",
+] }
+tempfile = "3.27.0"
+tokio-test = "0.4.6"
+
+[target.'cfg(not(target_os = "android"))'.dev-dependencies]
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+# Whole-group dials. Pedantic is opt-in via #[warn] on individual
+# items if we ever want to enable it locally; as a workspace-wide
+# default it produces too much style noise without catching real bugs.
+all = { level = "deny", priority = -1 }
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+complexity = { level = "deny", priority = -1 }
+style = { level = "warn", priority = -1 }

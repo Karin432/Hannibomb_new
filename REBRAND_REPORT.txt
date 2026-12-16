@@ -1,0 +1,24 @@
+HANNIBOMB REBRAND
+Product/module/app identity: hannibomb / Hannibomb
+Author: Hanninie23
+Android application ID: dev.hannibomb.app
+Native daemon: hannibomb
+Native CLI: hannibombctl
+Package/config/socket paths and OTA metadata updated to the Hannibomb namespace.
+Third-party dependency kala-ebpf retains its upstream repository reference.
+Historical PNG screenshots in doc/asset/screens are preserved as documentation captures; embedded pixels were not edited.
+
+VISUAL + TOOLKIT UPDATE (2026-12-16)
+- Replaced Android launcher/adaptive icon, module icon, and documentation icon/logo with the supplied Hannibomb mascot artwork.
+- Replaced the setup-completion animation resource with the supplied 9-frame GIF (440x390); original GIF bytes preserved.
+- Added an optional Manager Toolkit tab with a root-gated Color Enhancer control, runtime TCP congestion selection, Private DNS provider selection plus saved-value restore, and a fixed-target ping check.
+- Added Ayunda Risu Color Enhancer and PingPimp MIT license notices in third_party/licenses/ and THIRD_PARTY_NOTICES.md.
+- Resource XML validation passed. Android build could not be run in this environment because Gradle 9.9.3 distribution download is unavailable (DNS/network resolution failure); compile remains unverified.
+
+PURPLE MATERIAL UPDATE (2026-12-16)
+- Replaced the app's Material 3 light/dark schemes with a fixed violet palette (lavender primary, purple-tinted surfaces, and subtle rose tertiary accents).
+- Disabled Android Monet/dynamic wallpaper colors in the active theme so system wallpaper colors cannot override Hannibomb branding.
+- Kept light, dark, and AMOLED variants; AMOLED uses black with violet-tinted elevated surfaces.
+- Set the theme repository default seed to Hannibomb Violet and made dynamic color default off.
+- Updated pre-Compose splash/window backgrounds for light and dark resource qualifiers.
+- Static XML and palette consistency checks passed. Gradle/Kotlin compilation remains unverified because the Gradle 9.9.3 distribution is not cached in this environment and external download is unavailable.

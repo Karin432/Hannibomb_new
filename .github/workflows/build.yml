@@ -1,0 +1,122 @@
+name: Hannibomb Termux Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hannibomb-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Android module (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '26'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.1,build-tools;37.0.0'
+
+      - name: Set up Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1.6.0
+        with:
+          ndk-version: r29
+          add-to-path: true
+          link-to-sdk: true
+
+      - name: Set up Rust nightly
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          targets: aarch64-linux-android
+          components: rust-src
+
+      - name: Install native build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full zstd
+          cargo install cargo-ndk --locked
+          curl -fsSL 'https://github.com/aya-rs/bpf-linker/releases/download/v0.11.0/bpf-linker-x86_64-unknown-linux-musl.tar.zst' \
+            | tar --zstd -x -C "$HOME/.cargo/bin"
+
+      - name: Configure Android NDK paths
+        shell: bash
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          test -d "$NDK_PATH"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          sed -i "s|/opt/android-ndk|$NDK_PATH|g" .cargo/config.toml
+          chmod +x android/gradlew
+
+      - name: Build Rust daemon and CLI (Android arm64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo ndk -t aarch64-linux-android --platform 26 -- build --release --bin hannibomb --bin hannibombctl
+          BIN="target/aarch64-linux-android/release/hannibomb"
+          CLI="target/aarch64-linux-android/release/hannibombctl"
+          STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          test -x "$STRIP"
+          "$STRIP" --strip-all "$BIN"
+          "$STRIP" --strip-all "$CLI"
+          sha256sum "$BIN" > "${BIN}.sha256"
+          sha256sum "$CLI" > "${CLI}.sha256"
+
+      - name: Build Manager APK
+        shell: bash
+        working-directory: android
+        env:
+          DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID || '' }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Package Hannibomb module
+        id: package
+        uses: ./.github/actions/package-module
+        with:
+          build_type: debug
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: hannibomb-${{ github.run_number }}
+          path: |
+            build/release/*.zip
+            build/release/*.sha256
+            build/release/hannibomb-app.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Write build summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## Hannibomb build'
+            echo ''
+            echo "- Repository: \`${GITHUB_REPOSITORY}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Run: [${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+            echo '- Artifact: `hannibomb-${GITHUB_RUN_NUMBER}` (14 days retention)'
+          } >> "$GITHUB_STEP_SUMMARY"
